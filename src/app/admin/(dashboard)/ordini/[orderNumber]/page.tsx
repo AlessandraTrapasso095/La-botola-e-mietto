@@ -203,7 +203,7 @@ function AddressCard({ title, value }: { title: string; value: unknown }) {
           <p>
             {[address.addressLine1, address.streetNumber]
               .filter(Boolean)
-              .join(" ")}
+              .join(", ")}
           </p>
         )}
         {address.addressLine2 && <p>{address.addressLine2}</p>}
