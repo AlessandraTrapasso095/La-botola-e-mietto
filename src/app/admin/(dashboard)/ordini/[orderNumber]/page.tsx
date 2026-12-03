@@ -27,6 +27,7 @@ type AddressView = {
   lastName?: string;
   company?: string;
   addressLine1?: string;
+  streetNumber?: string;
   addressLine2?: string;
   postalCode?: string;
   city?: string;
@@ -161,6 +162,12 @@ function toAddressView(value: unknown): AddressView {
       "street",
       "address",
     ),
+    streetNumber: read(
+      "streetNumber",
+      "street_number",
+      "houseNumber",
+      "house_number",
+    ),
     addressLine2: read("addressLine2", "address_line_2", "address_line2"),
     postalCode: read("postalCode", "postal_code", "zip"),
     city: read("city"),
@@ -192,7 +199,13 @@ function AddressCard({ title, value }: { title: string; value: unknown }) {
       <div className="mt-4 grid gap-1 text-sm text-white/60">
         {fullName && <p className="font-medium text-white">{fullName}</p>}
         {address.company && <p>{address.company}</p>}
-        {address.addressLine1 && <p>{address.addressLine1}</p>}
+        {(address.addressLine1 || address.streetNumber) && (
+          <p>
+            {[address.addressLine1, address.streetNumber]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        )}
         {address.addressLine2 && <p>{address.addressLine2}</p>}
         {cityLine && <p>{cityLine}</p>}
         {address.country && <p>{address.country}</p>}
