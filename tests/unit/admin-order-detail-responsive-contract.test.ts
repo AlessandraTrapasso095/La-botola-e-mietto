@@ -28,7 +28,8 @@ describe("admin order detail responsive contract", () => {
   it("rende il titolo ordine sicuro su viewport stretti", () => {
     expect(pageSource).toContain("text-2xl");
     expect(pageSource).toContain("break-all");
-    expect(pageSource).toContain("sm:text-3xl");
+    expect(pageSource).toContain("sm:text-2xl");
+    expect(pageSource).toContain("lg:text-3xl");
     expect(pageSource).toContain("sm:break-words");
   });
 

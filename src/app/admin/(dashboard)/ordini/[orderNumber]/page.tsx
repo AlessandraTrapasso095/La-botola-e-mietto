@@ -235,6 +235,21 @@ export default async function AdminOrderDetailPage({
     .filter(Boolean)
     .join(" ");
 
+  const shipping = toAddressView(order.shippingAddress);
+  const billing = toAddressView(order.billingAddress);
+
+  const deliveryStreet = [shipping.addressLine1, shipping.streetNumber]
+    .filter(Boolean)
+    .join(", ");
+
+  const deliveryCity = [
+    shipping.postalCode,
+    shipping.city,
+    shipping.province ? `(${shipping.province})` : undefined,
+  ].filter(Boolean).join(" ");
+
+  const customerPhone = billing.phone || shipping.phone;
+
   return (
     <div>
       <Link
@@ -250,7 +265,7 @@ export default async function AdminOrderDetailPage({
             Dettaglio ordine
           </p>
 
-          <h1 className="mt-2 max-w-full text-2xl font-semibold tracking-tight break-all text-white sm:text-3xl sm:break-words">
+          <h1 className="mt-2 max-w-full text-xl font-bold tracking-tight break-all text-white sm:text-2xl lg:text-3xl sm:break-words">
             {order.orderNumber}
           </h1>
 
@@ -290,33 +305,35 @@ export default async function AdminOrderDetailPage({
       )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        <div className="rounded-lg border border-white/10 bg-[#171717] p-5">
-          <p className="text-xs text-white/40">Totale</p>
-          <p className="mt-2 text-2xl font-semibold">
+        <div className="min-w-0 rounded-xl border border-emerald-400/20 bg-[#16342c] p-5">
+          <p className="text-xs font-semibold text-emerald-200">Totale ordine</p>
+          <p className="mt-3 text-2xl font-bold text-white lg:text-3xl">
             {formatMoney(order.totalGrossAmountMinor)}
           </p>
+          <p className="mt-2 text-xs text-emerald-200/70">IVA inclusa</p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-[#171717] p-5">
-          <p className="text-xs text-white/40">Articoli</p>
-          <p className="mt-2 text-2xl font-semibold">{order.itemCount}</p>
+        <div className="min-w-0 rounded-xl border border-sky-400/20 bg-[#1d3047] p-5">
+          <p className="text-xs font-semibold text-sky-200">Articoli</p>
+          <p className="mt-3 text-2xl font-bold text-white lg:text-3xl">
+            {order.itemCount}
+          </p>
+          <p className="mt-2 text-xs text-sky-200/70">Prodotti acquistati</p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-[#171717] p-5">
-          <p className="text-xs text-white/40">Pagamento</p>
-          <p className="mt-2 font-semibold">
+        <div className="min-w-0 rounded-xl border border-lime-400/20 bg-[#283625] p-5">
+          <p className="text-xs font-semibold text-lime-200">Pagamento</p>
+          <p className="mt-3 font-semibold text-white">
             {paymentMethodLabel(order.paymentMethod)}
           </p>
-          <p className="mt-1 text-xs text-white/40">
+          <p className="mt-2 text-xs font-semibold text-lime-200">
             {paymentStatusLabel(order.paymentStatus)}
           </p>
-
-          {order.paidAt ? (
-            <p className="mt-2 text-xs text-emerald-300">
+          {order.paidAt && (
+            <p className="mt-2 text-xs text-lime-100/60">
               Ricevuto il {formatDate(order.paidAt)}
             </p>
-          ) : null}
-
+          )}
           {order.paymentMethod === "bank_transfer" &&
           order.paymentStatus === "pending" &&
           order.status !== "cancelled" ? (
@@ -324,17 +341,27 @@ export default async function AdminOrderDetailPage({
           ) : null}
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-[#171717] p-5">
-          <p className="text-xs text-white/40">Consegna</p>
-          <p className="mt-2 font-semibold">
+        <div className="min-w-0 rounded-xl border border-orange-400/25 bg-[#3a2519] p-5">
+          <p className="text-xs font-semibold text-orange-200">Consegna</p>
+          <p className="mt-3 font-semibold text-white">
             {shippingMethodLabel(order.shippingMethod)}
           </p>
+          {deliveryStreet && (
+            <p className="mt-2 text-sm text-orange-100/90">
+              {deliveryStreet}
+            </p>
+          )}
+          {deliveryCity && (
+            <p className="mt-1 text-xs text-orange-100/70">
+              {deliveryCity}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="mt-5 grid min-w-0 items-start gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.75fr)]">
         <div className="grid min-w-0 content-start gap-4 sm:gap-5">
-          <section className="overflow-hidden rounded-lg border border-white/10 bg-[#171717]">
+          <section className="overflow-hidden rounded-xl border border-white/10 bg-[#171717] shadow-lg shadow-black/10">
             <div className="border-b border-white/10 px-5 py-4">
               <h2 className="font-semibold">Prodotti</h2>
             </div>
@@ -433,6 +460,132 @@ export default async function AdminOrderDetailPage({
                 </article>
               ))}
             </div>
+          </section>
+
+          <section className="min-w-0 rounded-xl border border-cyan-400/25 bg-[#172a31] p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold tracking-widest text-orange-300 uppercase">
+                  Area operativa
+                </p>
+                <h2 className="mt-1 text-lg font-bold text-white">
+                  Gestione ordine
+                </h2>
+              </div>
+              <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-xs font-semibold text-cyan-100">
+                {orderStatusLabel(order.status)}
+              </span>
+            </div>
+
+            <div className="mt-5 grid gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-sky-400/20 bg-[#1d3047] p-3">
+                <p className="text-xs text-sky-200/75">Ordine</p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {orderStatusLabel(order.status)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-emerald-400/20 bg-[#16342c] p-3">
+                <p className="text-xs text-emerald-200/75">Pagamento</p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {paymentStatusLabel(order.paymentStatus)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-orange-400/20 bg-[#3a2519] p-3">
+                <p className="text-xs text-orange-200/75">Annullamento</p>
+                <p className="mt-1 text-sm font-semibold text-white">
+                  {cancellationLabel(order.cancellationRequestStatus)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-white/10 bg-[#101c21] p-3 sm:p-5">
+              {order.shippingMethod !== "store_pickup" &&
+              order.status === "preparing" ? (
+                <AdminOrderShippingForm
+                  orderId={order.id}
+                  disabled={
+                    order.paymentStatus !== "paid" &&
+                    order.paymentStatus !== "authorized"
+                  }
+                />
+              ) : (
+                <>
+                  <AdminOrderStatusActions
+                    orderId={order.id}
+                    status={order.status}
+                    paymentStatus={order.paymentStatus}
+                    cancellationRequestStatus={order.cancellationRequestStatus}
+                  />
+
+                  {order.status === "received" &&
+                    order.cancellationRequestStatus !== "pending" && (
+                      <AdminReceivedOrderCancellation
+                        orderId={order.id}
+                        paymentMethod={order.paymentMethod}
+                        paymentStatus={order.paymentStatus}
+                      />
+                    )}
+                </>
+              )}
+            </div>
+
+            {order.shippingMethod !== "store_pickup" &&
+              (order.status === "shipped" || order.status === "delivered") && (
+                <div className="mt-5 border-t border-white/10 pt-5">
+                  <p className="text-xs font-semibold tracking-wide text-white/40 uppercase">
+                    Spedizione
+                  </p>
+
+                  <dl className="mt-4 grid gap-3 text-sm">
+                    {order.shippingCarrier && (
+                      <div>
+                        <dt className="text-xs text-white/40">Corriere</dt>
+                        <dd className="mt-1">{order.shippingCarrier}</dd>
+                      </div>
+                    )}
+
+                    {order.trackingCode && (
+                      <div>
+                        <dt className="text-xs text-white/40">
+                          Codice tracking
+                        </dt>
+                        <dd className="mt-1 font-mono text-xs break-all">
+                          {order.trackingCode}
+                        </dd>
+                      </div>
+                    )}
+
+                    {order.shippedAt && (
+                      <div>
+                        <dt className="text-xs text-white/40">Spedito il</dt>
+                        <dd className="mt-1">{formatDate(order.shippedAt)}</dd>
+                      </div>
+                    )}
+
+                    {order.deliveredAt && (
+                      <div>
+                        <dt className="text-xs text-white/40">Consegnato il</dt>
+                        <dd className="mt-1">
+                          {formatDate(order.deliveredAt)}
+                        </dd>
+                      </div>
+                    )}
+
+                    {order.trackingUrl && (
+                      <div>
+                        <a
+                          href={order.trackingUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-10 items-center text-sm font-semibold text-orange-300 hover:text-orange-200"
+                        >
+                          Apri tracking →
+                        </a>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              )}
           </section>
 
           <section className="min-w-0 rounded-lg border border-white/10 bg-[#171717] p-4 sm:p-5">
@@ -597,14 +750,19 @@ export default async function AdminOrderDetailPage({
         </div>
 
         <div className="grid content-start gap-5">
-          <section className="min-w-0 rounded-lg border border-white/10 bg-[#171717] p-4 sm:p-5">
-            <h2 className="font-semibold">Cliente</h2>
+          <section className="min-w-0 rounded-xl border border-orange-400/25 bg-[#241c18] p-4 sm:p-5">
+            <p className="text-xs font-semibold tracking-widest text-orange-300 uppercase">
+              Anagrafica
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-white">Cliente</h2>
 
             <dl className="mt-4 grid gap-4 text-sm">
               <div>
                 <dt className="text-xs text-white/40">Nome</dt>
                 <dd className="mt-1 font-medium">
-                  {customerName || "Cliente"}
+                  <span className="text-base font-semibold text-white">
+                    {customerName || "Cliente"}
+                  </span>
                 </dd>
               </div>
 
@@ -615,6 +773,12 @@ export default async function AdminOrderDetailPage({
                 </dd>
               </div>
 
+              {customerPhone && (
+                <div>
+                  <dt className="text-xs text-white/40">Telefono</dt>
+                  <dd className="mt-1 text-white/80">{customerPhone}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs text-white/40">ID cliente</dt>
                 <dd className="mt-1 font-mono text-xs break-all text-white/50">
@@ -631,8 +795,10 @@ export default async function AdminOrderDetailPage({
             </Link>
           </section>
 
-          <section className="min-w-0 rounded-lg border border-white/10 bg-[#171717] p-4 sm:p-5">
-            <h2 className="font-semibold">Riepilogo economico</h2>
+          <section className="min-w-0 rounded-xl border border-emerald-400/20 bg-[#192321] p-4 sm:p-5">
+            <h2 className="text-lg font-bold text-white">
+              Riepilogo economico
+            </h2>
 
             <dl className="mt-4 grid gap-3 text-sm">
               <div className="flex justify-between gap-4">
@@ -650,105 +816,14 @@ export default async function AdminOrderDetailPage({
                 <dd>{formatMoney(order.shippingGrossAmountMinor)}</dd>
               </div>
 
-              <div className="mt-2 flex justify-between gap-4 border-t border-white/10 pt-4 text-base font-semibold">
+              <div className="mt-2 flex items-center justify-between gap-4 rounded-lg border border-emerald-400/20 bg-emerald-400/10 p-4 text-lg font-bold text-emerald-100">
                 <dt>Totale</dt>
                 <dd>{formatMoney(order.totalGrossAmountMinor)}</dd>
               </div>
             </dl>
           </section>
 
-          <section className="min-w-0 rounded-lg border border-white/10 bg-[#171717] p-4 sm:p-5">
-            <h2 className="font-semibold">Gestione ordine</h2>
 
-            <div className="mt-4">
-              {order.shippingMethod !== "store_pickup" &&
-              order.status === "preparing" ? (
-                <AdminOrderShippingForm
-                  orderId={order.id}
-                  disabled={
-                    order.paymentStatus !== "paid" &&
-                    order.paymentStatus !== "authorized"
-                  }
-                />
-              ) : (
-                <>
-                  <AdminOrderStatusActions
-                    orderId={order.id}
-                    status={order.status}
-                    paymentStatus={order.paymentStatus}
-                    cancellationRequestStatus={order.cancellationRequestStatus}
-                  />
-
-                  {order.status === "received" &&
-                    order.cancellationRequestStatus !== "pending" && (
-                      <AdminReceivedOrderCancellation
-                        orderId={order.id}
-                        paymentMethod={order.paymentMethod}
-                        paymentStatus={order.paymentStatus}
-                      />
-                    )}
-                </>
-              )}
-            </div>
-
-            {order.shippingMethod !== "store_pickup" &&
-              (order.status === "shipped" || order.status === "delivered") && (
-                <div className="mt-5 border-t border-white/10 pt-5">
-                  <p className="text-xs font-semibold tracking-wide text-white/40 uppercase">
-                    Spedizione
-                  </p>
-
-                  <dl className="mt-4 grid gap-3 text-sm">
-                    {order.shippingCarrier && (
-                      <div>
-                        <dt className="text-xs text-white/40">Corriere</dt>
-                        <dd className="mt-1">{order.shippingCarrier}</dd>
-                      </div>
-                    )}
-
-                    {order.trackingCode && (
-                      <div>
-                        <dt className="text-xs text-white/40">
-                          Codice tracking
-                        </dt>
-                        <dd className="mt-1 font-mono text-xs break-all">
-                          {order.trackingCode}
-                        </dd>
-                      </div>
-                    )}
-
-                    {order.shippedAt && (
-                      <div>
-                        <dt className="text-xs text-white/40">Spedito il</dt>
-                        <dd className="mt-1">{formatDate(order.shippedAt)}</dd>
-                      </div>
-                    )}
-
-                    {order.deliveredAt && (
-                      <div>
-                        <dt className="text-xs text-white/40">Consegnato il</dt>
-                        <dd className="mt-1">
-                          {formatDate(order.deliveredAt)}
-                        </dd>
-                      </div>
-                    )}
-
-                    {order.trackingUrl && (
-                      <div>
-                        <a
-                          href={order.trackingUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-10 items-center text-sm font-semibold text-orange-300 hover:text-orange-200"
-                        >
-                          Apri tracking →
-                        </a>
-                      </div>
-                    )}
-                  </dl>
-                </div>
-              )}
-          </section>
 
           <AddressCard
             title="Indirizzo di spedizione"
