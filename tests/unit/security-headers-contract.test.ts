@@ -32,8 +32,19 @@ describe("security headers contract", () => {
       `"img-src 'self' data: blob: https://*.supabase.co"`,
     );
     expect(config).toContain(
-      `"connect-src 'self' https://*.supabase.co wss://*.supabase.co"`,
+      "`connect-src 'self' https://*.supabase.co wss://*.supabase.co${",
     );
+  });
+
+  it("permits local Supabase connections only in development", () => {
+    expect(config).toContain("http://127.0.0.1:54321");
+    expect(config).toContain("http://localhost:54321");
+    expect(config).toContain("ws://127.0.0.1:54321");
+    expect(config).toContain("ws://localhost:54321");
+    expect(config).toContain(
+      'isDevelopment\n      ? " http://127.0.0.1:54321',
+    );
+    expect(config).toContain('      : ""\n  }`');
   });
 
   it("keeps development-only eval out of production CSP", () => {

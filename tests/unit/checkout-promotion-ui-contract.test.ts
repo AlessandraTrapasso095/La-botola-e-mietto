@@ -68,7 +68,7 @@ describe("checkout promotion UI contract", () => {
   });
 
   it("usa la RPC validate_promotion_code per la preview", () => {
-    expect(serverSource).toContain('admin.rpc("validate_promotion_code"');
+    expect(serverSource).toContain('admin.rpc("validate_account_promotion_code"');
 
     expect(serverSource).toContain(
       "p_subtotal_gross_amount_minor: input.subtotalGrossAmountMinor",

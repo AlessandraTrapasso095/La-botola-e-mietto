@@ -19,12 +19,14 @@ export async function sendTrackedEmail({
   templateKey,
   message,
   metadata = {},
+  retryFailed = true,
 }: {
   eventKey: string;
   eventType: EmailEventType;
   templateKey: EmailTemplateKey;
   message: EmailMessage;
   metadata?: Json;
+  retryFailed?: boolean;
 }) {
   const reservation = await reserveEmailDelivery({
     eventKey,
@@ -34,7 +36,10 @@ export async function sendTrackedEmail({
     metadata,
   });
 
-  if (reservation.alreadyExists && reservation.status !== "failed") {
+  if (
+    reservation.alreadyExists &&
+    (reservation.status !== "failed" || !retryFailed)
+  ) {
     return {
       sent: false,
       duplicate: true,
@@ -43,7 +48,10 @@ export async function sendTrackedEmail({
   }
 
   try {
-    const result = await sendEmailMessage(message);
+    const result =
+      eventType === "promotion.created"
+        ? await sendEmailMessage(message, "promotion")
+        : await sendEmailMessage(message);
 
     await markEmailDeliverySent({
       deliveryId: reservation.id,

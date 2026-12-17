@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 import { AdminConfirmDialog } from "@/features/admin/admin-confirm-dialog";
+import { PromotionRecipientSelector } from "@/features/admin/promotion-recipient-selector";
 import {
   createAdminPromotionCode,
+  deleteAdminPromotionCode,
   type AdminPromotionCode,
   type AdminPromotionCodeDiscountType,
   setAdminPromotionCodeActive,
@@ -130,11 +132,16 @@ export function AdminPromotionCodeManager({
 
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
   const [form, setForm] = useState<PromotionFormState>(emptyForm);
+  const [audienceScope, setAudienceScope] = useState<"all" | "selected">("all");
+  const [selectedRecipientIds, setSelectedRecipientIds] = useState<string[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [activationTarget, setActivationTarget] =
     useState<ActivationTarget>(null);
+  const [deleteTarget, setDeleteTarget] =
+    useState<AdminPromotionCode | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const editingPromotionCode =
@@ -178,6 +185,8 @@ export function AdminPromotionCodeManager({
     setActivationTarget(null);
     setEditorMode(null);
     setForm(emptyForm);
+    setAudienceScope("all");
+    setSelectedRecipientIds([]);
     setValidationError(null);
     setActionError(null);
     setConfirmOpen(false);
@@ -190,6 +199,8 @@ export function AdminPromotionCodeManager({
 
     setEditorMode({ kind: "create" });
     setForm(emptyForm);
+    setAudienceScope("all");
+    setSelectedRecipientIds([]);
     setValidationError(null);
     setActionError(null);
     setConfirmOpen(false);
@@ -206,12 +217,28 @@ export function AdminPromotionCodeManager({
     });
 
     setForm(formFromPromotionCode(promotionCode));
+    setAudienceScope(promotionCode.audienceScope);
+    setSelectedRecipientIds([...promotionCode.recipientProfileIds]);
     setValidationError(null);
     setActionError(null);
     setConfirmOpen(false);
   }
 
   function validateForm() {
+    if (
+      audienceScope === "selected" &&
+      selectedRecipientIds.length === 0
+    ) {
+      return "Seleziona almeno un cliente autorizzato.";
+    }
+
+    if (
+      audienceScope === "selected" &&
+      selectedRecipientIds.length > 10
+    ) {
+      return "Puoi selezionare al massimo 10 clienti per codice.";
+    }
+
     if (parsed.code.length < 1 || parsed.code.length > 64) {
       return "Il codice deve contenere da 1 a 64 caratteri.";
     }
@@ -283,6 +310,46 @@ export function AdminPromotionCodeManager({
     });
   }
 
+  function requestDelete(
+    promotionCode: AdminPromotionCode,
+  ) {
+    if (isPending) {
+      return;
+    }
+
+    setActionError(null);
+    setSaveNotice(null);
+    setDeleteTarget(promotionCode);
+  }
+
+  function confirmDelete() {
+    if (!deleteTarget || isPending) {
+      return;
+    }
+
+    const promotionCode = deleteTarget;
+
+    setActionError(null);
+
+    startTransition(async () => {
+      try {
+        await deleteAdminPromotionCode(promotionCode.id);
+
+        setDeleteTarget(null);
+        setSaveNotice(
+          `Codice ${promotionCode.code} eliminato definitivamente.`,
+        );
+        router.refresh();
+      } catch (caught) {
+        setActionError(
+          caught instanceof Error
+            ? caught.message
+            : "Impossibile eliminare il codice promozionale.",
+        );
+      }
+    });
+  }
+
   function confirmActivationChange() {
     if (!activationTarget || isPending) {
       return;
@@ -324,6 +391,7 @@ export function AdminPromotionCodeManager({
     }
 
     setActionError(null);
+    setSaveNotice(null);
 
     startTransition(async () => {
       try {
@@ -337,17 +405,37 @@ export function AdminPromotionCodeManager({
           endsAt: parsed.endsAt,
           usageLimit: parsed.usageLimit,
           isActive: editingPromotionCode?.isActive ?? true,
+          audienceScope,
+          recipientProfileIds:
+            audienceScope === "selected"
+              ? selectedRecipientIds
+              : [],
         };
 
-        if (editingPromotionCode) {
-          await updateAdminPromotionCode(editingPromotionCode.id, input);
-        } else {
-          await createAdminPromotionCode(input);
+        const saved = editingPromotionCode
+          ? await updateAdminPromotionCode(editingPromotionCode.id, input)
+          : await createAdminPromotionCode(input);
+
+        const report = saved.email;
+        let notice = "Codice promozionale salvato.";
+
+        if (report.status === "error") {
+          notice =
+            "Codice salvato, ma non è stato possibile completare " +
+            "l'invio delle email. Controlla prima di riprovare.";
+        } else if (report.status === "completed") {
+          notice =
+            `Codice salvato. Email inviate: ${report.sent}. ` +
+            `Già registrate (non reinviate): ${report.duplicate}. ` +
+            `Invii non riusciti: ${report.failed}.`;
         }
 
+        setSaveNotice(notice);
         setConfirmOpen(false);
         setEditorMode(null);
         setForm(emptyForm);
+        setAudienceScope("all");
+        setSelectedRecipientIds([]);
         router.refresh();
       } catch (caught) {
         setActionError(
@@ -361,6 +449,14 @@ export function AdminPromotionCodeManager({
 
   return (
     <>
+      {saveNotice ? (
+        <div
+          role="status"
+          className="mb-4 rounded-lg border border-orange-400/30 bg-[#171717] px-4 py-3 text-sm text-orange-200"
+        >
+          {saveNotice}
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-white/10 bg-[#171717] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="text-sm font-semibold text-white">
@@ -439,6 +535,15 @@ export function AdminPromotionCodeManager({
                   ].join(" ")}
                 >
                   {promotionCode.isActive ? "Disattiva" : "Attiva"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => requestDelete(promotionCode)}
+                  disabled={isPending}
+                  className="col-span-2 inline-flex min-h-10 w-full items-center justify-center rounded-md border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:border-red-400/50 hover:bg-red-500/15 disabled:opacity-50 sm:col-span-1 sm:w-auto"
+                >
+                  Elimina
                 </button>
               </div>
             </div>
@@ -655,6 +760,86 @@ export function AdminPromotionCodeManager({
                 />
               </label>
 
+              <div className="space-y-4 rounded-lg border border-white/10 bg-[#111111] p-4 md:col-span-2">
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Validità del codice
+                  </p>
+                  <p className="mt-1 text-xs text-white/45">
+                    Scegli quali clienti possono utilizzare questo sconto.
+                  </p>
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-2">
+                  <label className={[
+                    "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition",
+                    audienceScope === "all"
+                      ? "border-orange-500/60 bg-orange-500/10"
+                      : "border-white/10 hover:border-white/25",
+                  ].join(" ")}>
+                    <input
+                      type="radio"
+                      name="promotion-audience"
+                      value="all"
+                      checked={audienceScope === "all"}
+                      disabled={isPending}
+                      onChange={() => {
+                        setAudienceScope("all");
+                        setValidationError(null);
+                      }}
+                      className="mt-1 size-4 accent-orange-500"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-white">
+                        Valido per tutti
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-white/45">
+                        Tutti i clienti possono utilizzare il codice.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className={[
+                    "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition",
+                    audienceScope === "selected"
+                      ? "border-orange-500/60 bg-orange-500/10"
+                      : "border-white/10 hover:border-white/25",
+                  ].join(" ")}>
+                    <input
+                      type="radio"
+                      name="promotion-audience"
+                      value="selected"
+                      checked={audienceScope === "selected"}
+                      disabled={isPending}
+                      onChange={() => {
+                        setAudienceScope("selected");
+                        setValidationError(null);
+                      }}
+                      className="mt-1 size-4 accent-orange-500"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-white">
+                        Valido per utenti selezionati
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-white/45">
+                        Solo gli account autorizzati potranno utilizzarlo.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+
+                {audienceScope === "selected" ? (
+                  <PromotionRecipientSelector
+                    selectedIds={selectedRecipientIds}
+                    onChange={(ids) => {
+                      setSelectedRecipientIds(ids);
+                      setValidationError(null);
+                    }}
+                    disabled={isPending}
+                  />
+                ) : null}
+              </div>
+
               <label className="space-y-2 md:col-span-2">
                 <span className="text-xs font-medium text-white/50">
                   Descrizione interna
@@ -743,6 +928,29 @@ export function AdminPromotionCodeManager({
           </div>
         </div>
       ) : null}
+
+      <AdminConfirmDialog
+        open={deleteTarget !== null}
+        eyebrow="Elimina definitivamente"
+        title={
+          deleteTarget
+            ? `Eliminare ${deleteTarget.code}?`
+            : "Elimina codice"
+        }
+        description="Il codice verrà cancellato definitivamente e non potrà più essere utilizzato. L'eliminazione sarà bloccata se il codice è già associato a un ordine."
+        confirmLabel="Elimina definitivamente"
+        pendingLabel="Eliminazione…"
+        pending={isPending}
+        error={actionError}
+        tone="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => {
+          if (!isPending) {
+            setDeleteTarget(null);
+            setActionError(null);
+          }
+        }}
+      />
 
       <AdminConfirmDialog
         open={activationTarget !== null}

@@ -30,7 +30,8 @@ function promotionCodeError(error: { message: string }) {
   if (
     message.includes("Codice promozionale") ||
     message.includes("Importo minimo ordine") ||
-    message.includes("Valuta non supportata")
+    message.includes("Valuta non supportata") ||
+    message.includes("non valido per questo account")
   ) {
     return new AuthHttpError(400, message);
   }
@@ -56,10 +57,11 @@ export async function previewPromotionCode(
 
   const admin = createSupabaseAdminClient();
 
-  const { data, error } = await admin.rpc("validate_promotion_code", {
+  const { data, error } = await admin.rpc("validate_account_promotion_code", {
     p_code: code,
     p_subtotal_gross_amount_minor: input.subtotalGrossAmountMinor,
     p_currency: "EUR",
+    p_profile_id: accountUser.id,
   });
 
   if (error) {

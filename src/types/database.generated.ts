@@ -1364,6 +1364,7 @@ export type Database = {
       }
       promotion_codes: {
         Row: {
+          audience_scope: "all" | "selected"
           code: string
           created_at: string
           currency: string
@@ -1381,6 +1382,7 @@ export type Database = {
           usage_limit: number | null
         }
         Insert: {
+          audience_scope?: "all" | "selected"
           code: string
           created_at?: string
           currency?: string
@@ -1398,6 +1400,7 @@ export type Database = {
           usage_limit?: number | null
         }
         Update: {
+          audience_scope?: "all" | "selected"
           code?: string
           created_at?: string
           currency?: string
@@ -1415,6 +1418,39 @@ export type Database = {
           usage_limit?: number | null
         }
         Relationships: []
+      }
+      promotion_code_recipients: {
+        Row: {
+          created_at: string
+          profile_id: string
+          promotion_code_id: string
+        }
+        Insert: {
+          created_at?: string
+          profile_id: string
+          promotion_code_id: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          promotion_code_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_code_recipients_promotion_code_id_fkey"
+            columns: ["promotion_code_id"]
+            isOneToOne: false
+            referencedRelation: "promotion_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_code_recipients_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rate_limit_buckets: {
         Row: {
@@ -2099,6 +2135,47 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      admin_delete_unused_promotion_code: {
+        Args: {
+          p_promotion_code_id: string
+        }
+        Returns: string
+      }
+      save_admin_promotion_code: {
+        Args: {
+          p_promotion_code_id: string | null
+          p_code: string
+          p_description: string | null
+          p_discount_type: string
+          p_discount_value: number
+          p_minimum_order_gross_amount_minor: number
+          p_starts_at: string | null
+          p_ends_at: string | null
+          p_usage_limit: number | null
+          p_is_active: boolean
+          p_audience_scope: string
+          p_profile_ids: string[]
+        }
+        Returns: string
+      }
+      validate_account_promotion_code: {
+        Args: {
+          p_code: string
+          p_currency?: string
+          p_profile_id?: string
+          p_subtotal_gross_amount_minor: number
+        }
+        Returns: {
+          discount_gross_amount_minor: number
+          discount_type: string
+          discount_value: number
+          minimum_order_gross_amount_minor: number
+          promotion_code: string
+          promotion_code_id: string
+          usage_count: number
+          usage_limit: number
+        }[]
       }
       validate_promotion_code: {
         Args: {

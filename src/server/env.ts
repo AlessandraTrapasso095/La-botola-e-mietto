@@ -32,6 +32,11 @@ const serverEnvironmentSchema = z.object({
   EMAIL_PROVIDER_API_KEY: optionalSecret,
   EMAIL_FROM_ADDRESS: optionalSecret,
   EMAIL_FROM_NAME: optionalSecret,
+  SMTP_HOST: optionalSecret,
+  SMTP_PORT: optionalSecret,
+  SMTP_USER: optionalSecret,
+  SMTP_PASSWORD: optionalSecret,
+  EMAIL_TEST_RECIPIENT: optionalSecret,
 });
 
 export function getServerEnvironment() {
@@ -46,5 +51,10 @@ export function getServerEnvironment() {
     EMAIL_PROVIDER_API_KEY: process.env.EMAIL_PROVIDER_API_KEY,
     EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS,
     EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+    EMAIL_TEST_RECIPIENT: process.env.EMAIL_TEST_RECIPIENT,
   });
 }

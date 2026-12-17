@@ -166,6 +166,7 @@ export async function sendPromotionCampaign(
 
     try {
       const delivery = await sendTrackedEmail({
+        retryFailed: false,
         eventKey,
         eventType: "promotion.created",
         templateKey: "customer-promotion",

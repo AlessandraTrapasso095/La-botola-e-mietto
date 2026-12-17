@@ -41,6 +41,7 @@ async function loadStorefrontPromotion(): Promise<StorefrontPromotion | null> {
       `,
     )
     .eq("is_active", true)
+    .eq("audience_scope", "all")
     .order("created_at", { ascending: false });
 
   if (codesResponse.error) {
