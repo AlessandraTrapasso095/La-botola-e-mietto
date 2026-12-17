@@ -6,13 +6,54 @@ import { useMemo, useState, useTransition } from "react";
 import { AdminConfirmDialog } from "@/features/admin/admin-confirm-dialog";
 import { PromotionRecipientSelector } from "@/features/admin/promotion-recipient-selector";
 import {
-  createAdminPromotionCode,
-  deleteAdminPromotionCode,
+  safeCreateAdminPromotionCode,
+  safeDeleteAdminPromotionCode,
   type AdminPromotionCode,
   type AdminPromotionCodeDiscountType,
-  setAdminPromotionCodeActive,
-  updateAdminPromotionCode,
+  safeSetAdminPromotionCodeActive,
+  safeUpdateAdminPromotionCode,
 } from "@/server/admin/admin-promotion-codes";
+
+
+async function unwrapPromotionAction<T>(
+  operation: Promise<
+    | { ok: true; data: T }
+    | { ok: false; error: string }
+  >,
+): Promise<T> {
+  const result = await operation;
+
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
+
+  return result.data;
+}
+
+
+function createAdminPromotionCode(
+  ...args: Parameters<typeof safeCreateAdminPromotionCode>
+) {
+  return unwrapPromotionAction(safeCreateAdminPromotionCode(...args));
+}
+
+function updateAdminPromotionCode(
+  ...args: Parameters<typeof safeUpdateAdminPromotionCode>
+) {
+  return unwrapPromotionAction(safeUpdateAdminPromotionCode(...args));
+}
+
+function setAdminPromotionCodeActive(
+  ...args: Parameters<typeof safeSetAdminPromotionCodeActive>
+) {
+  return unwrapPromotionAction(safeSetAdminPromotionCodeActive(...args));
+}
+
+function deleteAdminPromotionCode(
+  ...args: Parameters<typeof safeDeleteAdminPromotionCode>
+) {
+  return unwrapPromotionAction(safeDeleteAdminPromotionCode(...args));
+}
 
 type EditorMode =
   | {

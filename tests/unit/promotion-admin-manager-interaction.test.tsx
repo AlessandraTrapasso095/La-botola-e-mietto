@@ -16,9 +16,18 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/server/admin/admin-promotion-codes", () => ({
-  createAdminPromotionCode: mocks.create,
-  updateAdminPromotionCode: mocks.update,
-  setAdminPromotionCodeActive: mocks.activate,
+  safeCreateAdminPromotionCode: async (...args: unknown[]) => ({
+    ok: true,
+    data: await mocks.create(...args),
+  }),
+  safeUpdateAdminPromotionCode: async (...args: unknown[]) => ({
+    ok: true,
+    data: await mocks.update(...args),
+  }),
+  safeSetAdminPromotionCodeActive: async (...args: unknown[]) => ({
+    ok: true,
+    data: await mocks.activate(...args),
+  }),
 }));
 
 vi.mock("@/server/admin/admin-promotion-recipients", () => ({

@@ -560,3 +560,89 @@ export async function deleteAdminPromotionCode(
 
   return data;
 }
+
+
+/**
+ * Restituisce gli errori amministrativi attesi come dati
+ * serializzabili, senza esporre eccezioni interne al client.
+ */
+async function promotionActionResult<T>(
+  operation: () => Promise<T>,
+): Promise<
+  | { ok: true; data: T }
+  | { ok: false; error: string }
+> {
+  try {
+    return { ok: true, data: await operation() };
+  } catch (caught) {
+    const allowedMessages = new Set([
+      "Accesso amministratore richiesto.",
+      "Esiste già un codice promozionale con questo codice.",
+      "Questo codice è già associato a ordini e non può essere eliminato. Puoi disattivarlo.",
+      "Codice promozionale non trovato.",
+      "Codice promozionale non valido.",
+      "Seleziona almeno un cliente autorizzato.",
+      "Uno o più clienti selezionati non sono validi.",
+      "Troppi clienti selezionati.",
+      "Seleziona al massimo 10 clienti per codice.",
+      "Validità del codice promozionale non valida.",
+      "Validità del codice non valida.",
+      "Inserisci una data valida.",
+      "Il codice deve contenere da 1 a 64 caratteri.",
+      "Tipo di sconto non valido.",
+      "Inserisci un valore di sconto valido.",
+      "La percentuale di sconto deve essere compresa tra 1 e 90.",
+      "L’importo minimo ordine non è valido.",
+      "Il limite di utilizzi deve essere un numero intero maggiore di zero.",
+      "La data di fine deve essere successiva alla data di inizio.",
+    ]);
+
+    if (
+      caught instanceof Error &&
+      allowedMessages.has(caught.message)
+    ) {
+      return { ok: false, error: caught.message };
+    }
+
+    console.error("[admin-promotion-code] operazione non completata");
+
+    return {
+      ok: false,
+      error: "Non è stato possibile completare l’operazione. Riprova.",
+    };
+  }
+}
+
+export async function safeCreateAdminPromotionCode(
+  input: AdminPromotionCodeInput,
+) {
+  return promotionActionResult(
+    () => createAdminPromotionCode(input),
+  );
+}
+
+export async function safeUpdateAdminPromotionCode(
+  promotionCodeId: string,
+  input: AdminPromotionCodeInput,
+) {
+  return promotionActionResult(
+    () => updateAdminPromotionCode(promotionCodeId, input),
+  );
+}
+
+export async function safeSetAdminPromotionCodeActive(
+  promotionCodeId: string,
+  isActive: boolean,
+) {
+  return promotionActionResult(
+    () => setAdminPromotionCodeActive(promotionCodeId, isActive),
+  );
+}
+
+export async function safeDeleteAdminPromotionCode(
+  promotionCodeId: string,
+) {
+  return promotionActionResult(
+    () => deleteAdminPromotionCode(promotionCodeId),
+  );
+}
